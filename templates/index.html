@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Trials Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 250px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        select {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 18px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .results-container {
+            display: none;
+        }
+
+        .results-container.show {
+            display: block;
+        }
+
+        .results-header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .results-header h2 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .results-count {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .trial-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .trial-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+
+        .trial-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .trial-title {
+            color: #333;
+            font-size: 1.3em;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .trial-id {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .trial-meta {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-recruiting {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-active {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge-completed {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .badge-phase {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .trial-summary {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .trial-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .detail-section {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .detail-section strong {
+            color: #333;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .detail-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .detail-list li {
+            padding: 3px 0;
+        }
+
+        .detail-list li:before {
+            content: "• ";
+            color: #667eea;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .no-results {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .search-box {
+                padding: 20px;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Clinical Trials Explorer</h1>
+            <p>Search for clinical trials from ClinicalTrials.gov</p>
+        </header>
+
+        <div class="search-box">
+            <form class="search-form" id="searchForm">
+                <div class="input-group">
+                    <input
+                        type="text"
+                        id="searchQuery"
+                        placeholder="Enter condition, disease, or keywords (e.g., 'breast cancer', 'diabetes', 'COVID-19')"
+                        required
+                    >
+                    <select id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="RECRUITING">Recruiting</option>
+                        <option value="NOT_YET_RECRUITING">Not Yet Recruiting</option>
+                        <option value="ACTIVE_NOT_RECRUITING">Active, Not Recruiting</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="SUSPENDED">Suspended</option>
+                        <option value="TERMINATED">Terminated</option>
+                        <option value="WITHDRAWN">Withdrawn</option>
+                    </select>
+                    <select id="maxResults">
+                        <option value="10">10 results</option>
+                        <option value="20" selected>20 results</option>
+                        <option value="50">50 results</option>
+                        <option value="100">100 results</option>
+                    </select>
+                    <button type="submit" id="searchBtn">Search</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="loading" id="loading">
+            Searching clinical trials...
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="results-container" id="resultsContainer">
+            <div class="results-header">
+                <h2>Search Results</h2>
+                <p class="results-count" id="resultsCount"></p>
+            </div>
+            <div id="resultsDiv"></div>
+        </div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchBtn = document.getElementById('searchBtn');
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsDiv = document.getElementById('resultsDiv');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultsCount = document.getElementById('resultsCount');
+
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const query = document.getElementById('searchQuery').value.trim();
+            const status = document.getElementById('statusFilter').value;
+            const maxResults = parseInt(document.getElementById('maxResults').value);
+
+            if (!query) return;
+
+            // Show loading, hide results and errors
+            loading.classList.add('show');
+            resultsContainer.classList.remove('show');
+            errorMessage.classList.remove('show');
+            searchBtn.disabled = true;
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        status: status,
+                        maxResults: maxResults
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Search failed');
+                }
+
+                displayResults(data);
+
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+                searchBtn.disabled = false;
+            }
+        });
+
+        function displayResults(data) {
+            resultsDiv.innerHTML = '';
+
+            if (data.trials.length === 0) {
+                resultsDiv.innerHTML = '<div class="no-results">No clinical trials found. Try different search terms.</div>';
+                resultsContainer.classList.add('show');
+                resultsCount.textContent = '0 trials found';
+                return;
+            }
+
+            resultsCount.textContent = `${data.totalCount} trials found (showing ${data.trials.length})`;
+
+            data.trials.forEach(trial => {
+                const card = createTrialCard(trial);
+                resultsDiv.appendChild(card);
+            });
+
+            resultsContainer.classList.add('show');
+        }
+
+        function createTrialCard(trial) {
+            const card = document.createElement('div');
+            card.className = 'trial-card';
+
+            const statusClass = trial.status.toLowerCase().replace(/_/g, '-');
+            const statusBadge = `<span class="badge badge-${getStatusBadgeClass(trial.status)}">${trial.status}</span>`;
+            const phaseBadge = trial.phase !== 'N/A' ? `<span class="badge badge-phase">Phase: ${trial.phase}</span>` : '';
+
+            const conditions = trial.conditions.slice(0, 5).join(', ') || 'Not specified';
+
+            const interventionsHtml = trial.interventions.length > 0
+                ? `<div class="detail-section">
+                    <strong>Interventions:</strong>
+                    <ul class="detail-list">
+                        ${trial.interventions.slice(0, 5).map(i => `<li>${i.name} (${i.type})</li>`).join('')}
+                    </ul>
+                   </div>`
+                : '';
+
+            const locationsHtml = trial.locations.length > 0
+                ? `<div class="detail-section">
+                    <strong>Locations:</strong>
+                    <ul class="detail-list">
+                        ${trial.locations.map(l => `<li>${l.facility}, ${l.city}${l.state ? ', ' + l.state : ''}, ${l.country}</li>`).join('')}
+                    </ul>
+                   </div>`
+                : '';
+
+            card.innerHTML = `
+                <div class="trial-header">
+                    <div class="trial-title">${trial.title}</div>
+                    <div class="trial-id">${trial.nctId}</div>
+                </div>
+                <div class="trial-meta">
+                    ${statusBadge}
+                    ${phaseBadge}
+                </div>
+                <div class="trial-summary">${trial.briefSummary}</div>
+                <div class="trial-details">
+                    <div class="detail-section">
+                        <strong>Conditions:</strong>
+                        ${conditions}
+                    </div>
+                    ${interventionsHtml}
+                    ${locationsHtml}
+                </div>
+            `;
+
+            return card;
+        }
+
+        function getStatusBadgeClass(status) {
+            if (status.includes('RECRUITING')) return 'recruiting';
+            if (status === 'ACTIVE_NOT_RECRUITING') return 'active';
+            if (status === 'COMPLETED') return 'completed';
+            return 'completed';
+        }
+    </script>
+</body>
+</html>

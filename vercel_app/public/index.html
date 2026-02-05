@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Trials Explorer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================
+           Betaworks Design System
+           ============================================ */
+        :root {
+            --font-base: 'Work Sans', sans-serif;
+            --font-mono: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+
+            /* Spacing - Base unit 10px */
+            --space-1: 10px;
+            --space-2: 20px;
+            --space-3: 30px;
+            --space-4: 40px;
+            --space-6: 60px;
+
+            /* Text Colors */
+            --text-primary: #282828;
+            --text-body: #333333;
+            --text-inverted: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.65);
+
+            /* Background Colors */
+            --bg-primary: #ffffff;
+            --bg-footer: #617B6B;
+            --bg-dark: #1A1B1F;
+            --bg-card: #DDDDDD;
+
+            /* Accent Colors */
+            --accent-primary: rgba(254, 178, 51, 0.65);
+            --accent-primary-hover: rgba(254, 178, 51, 0.85);
+            --accent-border: #FFC159;
+
+            /* Border Colors */
+            --border-light: #8D8D8D;
+            --border-dark: #000000;
+            --border-input: #A6B1BF;
+
+            /* Divider */
+            --divider-color: #617B6B;
+
+            /* Natera Brand Colors (subtle accents) */
+            --natera-blue: #0693E3;
+            --natera-green: #00B37F;
+            --natera-blue-light: rgba(6, 147, 227, 0.1);
+            --natera-green-light: rgba(0, 179, 127, 0.1);
+
+            /* Status Colors */
+            --success: #00B37F;
+            --info: #0693E3;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+
+            --sidebar-width: 300px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-base);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-body);
+            line-height: 1.2;
+            min-height: 100vh;
+            font-weight: 300;
+            font-size: 16px;
+        }
+
+        /* ============================================
+           Layout - Sidebar + Main Content
+           ============================================ */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-primary);
+            border-right: 2px solid var(--divider-color);
+            padding: var(--space-4) var(--space-2);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: var(--space-4) var(--space-6);
+            min-height: 100vh;
+            max-width: 1080px;
+        }
+
+        /* ============================================
+           Logo
+           ============================================ */
+        .logo-container {
+            margin-bottom: var(--space-1);
+        }
+
+        .natera-logo {
+            width: 100px;
+            height: 28px;
+        }
+
+        .logo-subtitle {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-body);
+            margin-top: 2px;
+        }
+
+        /* ============================================
+           Sidebar Components
+           ============================================ */
+        .sidebar h2 {
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 300;
+            letter-spacing: -1px;
+            margin-bottom: var(--space-2);
+        }
+
+        .sidebar h3 {
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 500;
+            text-transform: uppercase;
+            margin-bottom: var(--space-1);
+            margin-top: var(--space-2);
+        }
+
+        .sidebar-divider {
+            border: none;
+            height: 2px;
+            background-color: var(--divider-color);
+            margin: var(--space-2) 0;
+        }
+
+        /* ============================================
+           Info Cards
+           ============================================ */
+        .info-card {
+            background: var(--bg-card);
+            padding: var(--space-3) var(--space-2);
+            border: 2px solid var(--border-dark);
+            margin-bottom: var(--space-2);
+        }
+
+        .info-card h3 {
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 500;
+            text-transform: uppercase;
+            margin-bottom: var(--space-1);
+            margin-top: 0;
+        }
+
+        .info-card p {
+            color: var(--text-body);
+            font-size: 16px;
+            font-weight: 300;
+            line-height: 1.2;
+            margin-bottom: var(--space-1);
+        }
+
+        .info-card ul, .info-card ol {
+            color: var(--text-body);
+            margin-left: var(--space-2);
+            margin-bottom: var(--space-1);
+        }
+
+        .info-card li {
+            margin-bottom: 5px;
+            font-weight: 300;
+            cursor: pointer;
+        }
+
+        .info-card li:hover {
+            color: var(--text-primary);
+        }
+
+        .info-card code {
+            background: var(--bg-primary);
+            padding: 2px 6px;
+            font-size: 14px;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+        }
+
+        /* ============================================
+           Header & Title
+           ============================================ */
+        .app-badge {
+            background: var(--accent-primary);
+            color: var(--text-primary);
+            padding: var(--space-1) var(--space-2);
+            border: 1px solid var(--accent-border);
+            border-radius: 8px;
+            display: inline-block;
+            font-size: 14px;
+            font-weight: 300;
+            margin-bottom: var(--space-2);
+        }
+
+        .page-title {
+            color: var(--text-primary);
+            font-size: 42px;
+            font-weight: 300;
+            line-height: 1.1;
+            letter-spacing: -1px;
+            margin-bottom: var(--space-1);
+        }
+
+        .subtitle {
+            color: var(--text-body);
+            font-size: 20px;
+            font-weight: 300;
+            margin-bottom: var(--space-3);
+            line-height: 1.2;
+        }
+
+        .section-header {
+            color: var(--text-primary);
+            font-size: 32px;
+            font-weight: 300;
+            letter-spacing: -1px;
+            margin-top: var(--space-4);
+            margin-bottom: var(--space-2);
+        }
+
+        .divider {
+            border: none;
+            height: 2px;
+            background-color: var(--divider-color);
+            margin: var(--space-3) 0;
+        }
+
+        /* ============================================
+           Form Elements
+           ============================================ */
+        .search-container {
+            margin-bottom: var(--space-3);
+        }
+
+        .search-container label {
+            display: block;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: var(--space-1);
+        }
+
+        .search-container textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-input);
+            border-radius: 4px;
+            font-family: var(--font-base);
+            font-size: 14px;
+            font-weight: 300;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.2s;
+            color: var(--text-body);
+        }
+
+        .search-container textarea:focus {
+            outline: none;
+            border-color: var(--text-primary);
+        }
+
+        .search-container textarea::placeholder {
+            color: var(--border-light);
+        }
+
+        .button-group {
+            display: flex;
+            gap: var(--space-1);
+            margin-top: var(--space-2);
+        }
+
+        .btn {
+            font-family: var(--font-base);
+            font-weight: 300;
+            font-size: 16px;
+            padding: var(--space-1) var(--space-3);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--accent-border);
+            border-radius: 8px;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-primary-hover);
+        }
+
+        .btn-primary:disabled {
+            background: var(--bg-card);
+            border-color: var(--border-light);
+            color: var(--border-light);
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+            border-radius: 0;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-primary);
+        }
+
+        .btn-secondary::after {
+            content: '\2192';
+        }
+
+        /* ============================================
+           Alerts
+           ============================================ */
+        .alert {
+            padding: var(--space-2) var(--space-3);
+            border: 2px solid var(--border-dark);
+            margin-bottom: var(--space-2);
+            font-weight: 300;
+        }
+
+        .alert-info {
+            background: var(--bg-card);
+            color: var(--text-body);
+        }
+
+        .alert-success {
+            background: var(--natera-green-light);
+            border-color: var(--natera-green);
+            color: var(--text-body);
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--warning);
+            color: var(--text-body);
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--danger);
+            color: var(--text-body);
+        }
+
+        /* ============================================
+           Results Display
+           ============================================ */
+        .results-container {
+            margin-top: var(--space-3);
+        }
+
+        .results-header {
+            color: var(--text-primary);
+            font-size: 32px;
+            font-weight: 300;
+            letter-spacing: -1px;
+            margin-bottom: var(--space-2);
+            padding-bottom: var(--space-2);
+            border-bottom: 2px solid var(--divider-color);
+        }
+
+        .studies-count {
+            color: var(--text-body);
+            font-size: 14px;
+            font-weight: 300;
+            margin-bottom: var(--space-2);
+            padding: var(--space-1) var(--space-2);
+            background: var(--bg-card);
+            border: 1px solid var(--border-dark);
+            display: inline-block;
+        }
+
+        /* ============================================
+           Study Cards
+           ============================================ */
+        .study-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            padding: var(--space-3) var(--space-2);
+            margin-bottom: var(--space-3);
+            transition: all 0.2s;
+        }
+
+        .study-card:hover {
+            background: #D0D0D0;
+        }
+
+        .study-card-header {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            margin-bottom: var(--space-2);
+        }
+
+        .study-nct {
+            background: var(--natera-blue-light);
+            color: var(--natera-blue) !important;
+            padding: var(--space-1) var(--space-2);
+            border: 1px solid var(--natera-blue);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-decoration: none !important;
+            display: inline-block;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .study-nct:hover {
+            background: var(--natera-blue);
+            color: var(--text-inverted) !important;
+        }
+
+        .study-title {
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 300;
+            letter-spacing: -1px;
+            line-height: 1.2;
+            margin-bottom: var(--space-1);
+        }
+
+        .study-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-1);
+            margin-bottom: var(--space-2);
+        }
+
+        .study-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border: 1px solid var(--border-dark);
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .badge-status-recruiting {
+            background: var(--natera-green-light);
+            border-color: var(--natera-green);
+            color: var(--natera-green);
+        }
+
+        .badge-status-active {
+            background: var(--natera-blue-light);
+            border-color: var(--natera-blue);
+            color: var(--natera-blue);
+        }
+
+        .badge-status-completed {
+            background: var(--bg-primary);
+            border-color: var(--border-light);
+        }
+
+        .badge-status-other {
+            background: var(--bg-primary);
+            border-color: var(--border-light);
+        }
+
+        .badge-phase {
+            background: rgba(254, 178, 51, 0.2);
+            border-color: var(--accent-border);
+        }
+
+        .study-detail-section {
+            margin-bottom: var(--space-2);
+        }
+
+        .study-detail-label {
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .study-detail-content {
+            color: var(--text-body);
+            font-size: 16px;
+            font-weight: 300;
+            line-height: 1.2;
+        }
+
+        .study-summary {
+            color: var(--text-body);
+            font-size: 16px;
+            font-weight: 300;
+            line-height: 1.2;
+            padding: var(--space-2);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-light);
+            margin-top: var(--space-2);
+        }
+
+        /* ============================================
+           Tool Execution Card
+           ============================================ */
+        .tool-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            padding: var(--space-2);
+            margin-bottom: var(--space-2);
+            font-family: var(--font-mono);
+            font-size: 14px;
+        }
+
+        .tool-name {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .tool-input {
+            color: var(--text-body);
+            font-size: 12px;
+            font-weight: 300;
+        }
+
+        /* ============================================
+           AI Trace Panel
+           ============================================ */
+        .trace-panel {
+            background: var(--bg-dark);
+            border: 2px solid var(--border-dark);
+            padding: var(--space-3);
+            margin-bottom: var(--space-3);
+            color: var(--text-inverted);
+        }
+
+        .trace-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-1);
+            margin-bottom: var(--space-2);
+            padding-bottom: var(--space-1);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .trace-header-icon {
+            width: 24px;
+            height: 24px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .trace-header-title {
+            font-weight: 300;
+            font-size: 18px;
+            color: var(--text-inverted);
+        }
+
+        .trace-header-badge {
+            background: var(--accent-primary);
+            color: var(--text-primary);
+            padding: 2px 8px;
+            border: 1px solid var(--accent-border);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 300;
+            margin-left: auto;
+        }
+
+        .trace-step {
+            margin-bottom: var(--space-2);
+            padding-left: var(--space-3);
+            border-left: 2px solid rgba(255,255,255,0.2);
+            position: relative;
+        }
+
+        .trace-step::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+        }
+
+        .trace-step.trace-step-complete::before {
+            background: var(--success);
+        }
+
+        .trace-step-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .trace-step-content {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--text-inverted);
+            background: rgba(255,255,255,0.1);
+            padding: var(--space-1) var(--space-2);
+        }
+
+        .trace-tool-call {
+            background: rgba(254, 178, 51, 0.1);
+            border: 1px solid rgba(254, 178, 51, 0.3);
+            padding: var(--space-2);
+            margin-bottom: var(--space-1);
+        }
+
+        .trace-tool-name {
+            color: var(--accent-border);
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-family: var(--font-mono);
+        }
+
+        .trace-tool-params {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.3);
+            padding: var(--space-1);
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .trace-ai-response {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: var(--space-2);
+        }
+
+        .trace-ai-response-label {
+            color: var(--info);
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: var(--space-1);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .trace-ai-response-content {
+            color: var(--text-inverted);
+            font-size: 14px;
+            font-weight: 300;
+            line-height: 1.2;
+            white-space: pre-wrap;
+        }
+
+        .trace-summary {
+            display: flex;
+            gap: var(--space-3);
+            padding-top: var(--space-2);
+            border-top: 1px solid rgba(255,255,255,0.2);
+            margin-top: var(--space-2);
+        }
+
+        .trace-stat {
+            text-align: center;
+        }
+
+        .trace-stat-value {
+            font-size: 24px;
+            font-weight: 300;
+            color: var(--accent-border);
+        }
+
+        .trace-stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .trace-toggle {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: var(--text-inverted);
+            padding: 5px var(--space-1);
+            font-size: 12px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .trace-toggle:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .trace-details {
+            display: none;
+        }
+
+        .trace-details.expanded {
+            display: block;
+        }
+
+        /* ============================================
+           Accordion/Expander
+           ============================================ */
+        .accordion {
+            margin-bottom: var(--space-2);
+        }
+
+        .accordion-header {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-dark);
+            padding: var(--space-1) 0;
+            font-weight: 300;
+            font-size: 18px;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .accordion-header:hover {
+            color: var(--text-body);
+        }
+
+        .accordion-header.active {
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        .accordion-icon {
+            color: var(--text-primary);
+            transition: transform 0.2s;
+            font-size: 12px;
+        }
+
+        .accordion-header.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        .accordion-content {
+            display: none;
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            border-top: none;
+            padding: var(--space-2);
+        }
+
+        .accordion-content.active {
+            display: block;
+        }
+
+        /* ============================================
+           Loading Spinner
+           ============================================ */
+        .loading {
+            text-align: center;
+            padding: var(--space-4);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--bg-card);
+            border-top-color: var(--natera-blue);
+            border-right-color: var(--natera-green);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto var(--space-2);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ============================================
+           Responsive
+           ============================================ */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 260px;
+            }
+            .main-content {
+                margin-left: 260px;
+                padding: var(--space-3);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 2px solid var(--divider-color);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: var(--space-2);
+            }
+            .button-group {
+                flex-direction: column;
+            }
+            .page-title {
+                font-size: 32px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ============================================
+           Mode Toggle Switch
+           ============================================ */
+        .mode-toggle-container {
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            padding: var(--space-2);
+            margin-bottom: var(--space-2);
+        }
+
+        .mode-toggle-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            color: var(--text-primary);
+            margin-bottom: var(--space-1);
+        }
+
+        .mode-toggle {
+            display: flex;
+            border: 1px solid var(--border-light);
+        }
+
+        .mode-option {
+            flex: 1;
+            padding: var(--space-1);
+            text-align: center;
+            font-size: 14px;
+            font-weight: 300;
+            color: var(--text-body);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: transparent;
+        }
+
+        .mode-option:hover {
+            color: var(--text-primary);
+        }
+
+        .mode-option.active {
+            background: var(--natera-blue-light);
+            color: var(--natera-blue);
+            border: 1px solid var(--natera-blue);
+        }
+
+        .mode-description {
+            font-size: 12px;
+            color: var(--text-body);
+            margin-top: var(--space-1);
+            line-height: 1.2;
+            font-weight: 300;
+        }
+
+        .mode-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 300;
+            padding: 2px 8px;
+            margin-left: var(--space-1);
+            border: 1px solid;
+        }
+
+        .mode-badge-basic {
+            background: var(--bg-card);
+            color: var(--text-body);
+            border-color: var(--border-light);
+        }
+
+        .mode-badge-claude {
+            background: var(--natera-blue-light);
+            color: var(--natera-blue);
+            border-color: var(--natera-blue);
+        }
+
+        /* ============================================
+           Navigation Tabs
+           ============================================ */
+        .nav-tabs {
+            display: flex;
+            border-bottom: 2px solid var(--divider-color);
+            margin-bottom: var(--space-2);
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: var(--space-1) 0;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 400;
+            color: var(--text-body);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-tab.active {
+            color: var(--natera-blue);
+            border-bottom: 2px solid var(--natera-blue);
+        }
+
+        .saved-count {
+            background: var(--natera-green-light);
+            color: var(--natera-green);
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 20px;
+            border: 1px solid var(--natera-green);
+        }
+
+        .saved-count.empty {
+            background: var(--bg-card);
+            border-color: var(--border-light);
+            color: var(--text-body);
+        }
+
+        /* ============================================
+           Save Button on Study Cards
+           ============================================ */
+        .study-card-actions {
+            display: flex;
+            gap: var(--space-1);
+            margin-top: var(--space-2);
+            padding-top: var(--space-2);
+            border-top: 1px solid var(--border-dark);
+        }
+
+        .btn-save {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+            padding: var(--space-1) var(--space-2);
+            font-size: 14px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-save:hover {
+            border-color: var(--text-primary);
+        }
+
+        .btn-save.saved {
+            background: var(--natera-green-light);
+            color: var(--natera-green);
+            border-color: var(--natera-green);
+        }
+
+        .btn-remove {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            padding: var(--space-1) var(--space-2);
+            font-size: 14px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-remove:hover {
+            background: var(--danger);
+            color: var(--text-inverted);
+        }
+
+        .btn-hide {
+            background: transparent;
+            color: var(--text-body);
+            border: 1px solid var(--border-light);
+            padding: var(--space-1) var(--space-2);
+            font-size: 14px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-hide:hover {
+            border-color: var(--text-primary);
+            color: var(--text-primary);
+        }
+
+        .hidden-trials-banner {
+            background: var(--bg-card);
+            border: 2px solid var(--border-dark);
+            padding: var(--space-1) var(--space-2);
+            margin-bottom: var(--space-2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 300;
+            color: var(--text-body);
+        }
+
+        .hidden-trials-banner button {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-weight: 400;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+        }
+
+        .hidden-trials-banner button:hover {
+            color: var(--accent-border);
+        }
+
+        /* ============================================
+           Notes Section
+           ============================================ */
+        .notes-section {
+            margin-top: var(--space-2);
+            padding: var(--space-2);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-light);
+        }
+
+        .notes-label {
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .notes-textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px 16px;
+            border: 1px solid var(--border-input);
+            border-radius: 4px;
+            font-family: var(--font-base);
+            font-size: 14px;
+            font-weight: 300;
+            resize: vertical;
+            transition: border-color 0.2s;
+            color: var(--text-body);
+        }
+
+        .notes-textarea:focus {
+            outline: none;
+            border-color: var(--text-primary);
+        }
+
+        .notes-actions {
+            display: flex;
+            gap: var(--space-1);
+            margin-top: var(--space-1);
+            align-items: center;
+        }
+
+        .btn-save-notes {
+            background: var(--accent-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--accent-border);
+            border-radius: 8px;
+            padding: var(--space-1) var(--space-2);
+            font-size: 14px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-save-notes:hover {
+            background: var(--accent-primary-hover);
+        }
+
+        .notes-saved-indicator {
+            color: var(--natera-green);
+            font-size: 14px;
+            font-weight: 300;
+            display: none;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .notes-saved-indicator.visible {
+            display: flex;
+        }
+
+        /* ============================================
+           Load More Button
+           ============================================ */
+        .load-more-container {
+            text-align: center;
+            margin-top: var(--space-3);
+            padding: var(--space-3);
+        }
+
+        .btn-load-more {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+            padding: var(--space-1) var(--space-4);
+            font-size: 16px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-load-more:hover {
+            border-color: var(--text-primary);
+        }
+
+        .btn-load-more:disabled {
+            background: var(--bg-card);
+            color: var(--border-light);
+            border-color: var(--border-light);
+            cursor: not-allowed;
+        }
+
+        /* ============================================
+           Saved Trials Page
+           ============================================ */
+        .saved-trials-page {
+            display: none;
+        }
+
+        .saved-trials-page.active {
+            display: block;
+        }
+
+        .saved-trials-empty {
+            text-align: center;
+            padding: var(--space-4);
+            color: var(--text-body);
+        }
+
+        .saved-trials-empty-icon {
+            font-size: 48px;
+            margin-bottom: var(--space-2);
+        }
+
+        .export-actions {
+            display: flex;
+            gap: var(--space-1);
+            margin-bottom: var(--space-3);
+        }
+
+        .btn-export {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+            padding: var(--space-1) var(--space-2);
+            font-size: 14px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-export:hover {
+            border-color: var(--text-primary);
+        }
+
+        .saved-date {
+            font-size: 12px;
+            color: var(--text-body);
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <svg class="natera-logo" viewBox="0 0 120 30" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="nateraGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#0693E3"/>
+                            <stop offset="100%" style="stop-color:#00B37F"/>
+                        </linearGradient>
+                    </defs>
+                    <text x="0" y="22" font-family="Work Sans, sans-serif" font-size="24" font-weight="300" fill="url(#nateraGradient)">natera</text>
+                </svg>
+                <span class="logo-subtitle">Clinical Trials</span>
+            </div>
+            <hr class="sidebar-divider">
+            <h2>Search Configuration</h2>
+
+            <div class="mode-toggle-container">
+                <label class="mode-toggle-label">Search Mode</label>
+                <div class="mode-toggle">
+                    <button class="mode-option active" data-mode="basic" onclick="setMode('basic')">
+                        Keyword
+                    </button>
+                    <button class="mode-option" data-mode="claude" onclick="setMode('claude')">
+                        Claude AI
+                    </button>
+                </div>
+                <p class="mode-description" id="modeDescription">
+                    Fast keyword extraction - parses queries using pattern matching
+                </p>
+            </div>
+
+            <hr class="sidebar-divider">
+
+            <!-- Navigation -->
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-page="search" onclick="showPage('search')">
+                    Search
+                </button>
+                <button class="nav-tab" data-page="saved" onclick="showPage('saved')">
+                    Saved Trials <span class="saved-count" id="savedCountBadge">0</span>
+                </button>
+            </div>
+
+            <h3>Available Skills</h3>
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>clinical_trials v1.0.0</span>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content">
+                    <p>Search and retrieve clinical trial data from ClinicalTrials.gov</p>
+                    <p><strong>Tools:</strong></p>
+                    <ul>
+                        <li><code>search_studies</code></li>
+                        <li><code>get_study_details</code></li>
+                        <li><code>search_all_results</code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <hr class="sidebar-divider">
+
+            <div class="info-card">
+                <h3>Example Queries</h3>
+                <p><strong>Search by Condition</strong></p>
+                <ul>
+                    <li class="example-query" onclick="setQuery('Recruiting trials for type 2 diabetes')">Recruiting trials for type 2 diabetes</li>
+                    <li class="example-query" onclick="setQuery('Alzheimer\\'s disease studies in New York')">Alzheimer's disease studies in New York</li>
+                </ul>
+                <p><strong>Search by Treatment Type</strong></p>
+                <ul>
+                    <li class="example-query" onclick="setQuery('Immunotherapy trials for melanoma')">Immunotherapy trials for melanoma</li>
+                    <li class="example-query" onclick="setQuery('CAR-T cell therapy studies')">CAR-T cell therapy studies</li>
+                </ul>
+                <p><strong>Search by Trial Phase</strong></p>
+                <ul>
+                    <li class="example-query" onclick="setQuery('Phase 3 cancer trials in California')">Phase 3 cancer trials in California</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Search Page -->
+            <div id="searchPage">
+            <div class="app-badge">Agentic AI-Powered Research</div>
+            <h1 class="page-title">Clinical Trials Explorer</h1>
+            <p class="subtitle">Intelligent search interface for ClinicalTrials.gov database using Claude tool use</p>
+
+            <hr class="divider">
+
+            <h2 class="section-header">Search Database</h2>
+
+            <div class="search-container">
+                <textarea
+                    id="queryInput"
+                    placeholder="Example: Find recruiting immunotherapy trials for lung cancer in California"
+                ></textarea>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="searchBtn" onclick="performSearch()">Search Trials</button>
+                    <button class="btn btn-secondary" onclick="clearSearch()">Clear</button>
+                </div>
+            </div>
+
+            <div id="alertContainer"></div>
+
+            <div id="resultsSection" class="hidden">
+                <div class="results-container">
+                    <h2 class="results-header">Search Results</h2>
+
+                    <div id="toolExecution"></div>
+
+                    <div id="aiAnalysis" class="hidden">
+                        <div class="accordion">
+                            <div class="accordion-header" onclick="toggleAccordion(this)">
+                                <span>AI Analysis & Response</span>
+                                <span class="accordion-icon">▼</span>
+                            </div>
+                            <div class="accordion-content" id="aiAnalysisContent"></div>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div id="studiesCount" class="studies-count hidden"></div>
+                    <div id="studiesContainer"></div>
+                </div>
+            </div>
+
+            <div id="welcomeSection">
+                <div class="alert alert-info">
+                    Enter your search query above to find relevant clinical studies
+                </div>
+
+                <hr class="divider">
+
+                <div class="info-card">
+                    <h3>About This Application</h3>
+                    <p>This application uses an <strong>agentic architecture</strong> where Claude has access to tools that make real API calls to ClinicalTrials.gov.</p>
+
+                    <p><strong>How It Works</strong></p>
+                    <ul>
+                        <li><strong>Tool Use:</strong> Claude selects and calls appropriate tools based on your query</li>
+                        <li><strong>Real Data:</strong> Tools execute actual API calls to ClinicalTrials.gov</li>
+                        <li><strong>Iterative:</strong> Claude can make multiple tool calls to refine results</li>
+                        <li><strong>Verified:</strong> Results come from live API data, not generated text</li>
+                    </ul>
+
+                    <p><strong>Available Tools</strong></p>
+                    <ul>
+                        <li><code>search_studies</code> - Search trials by condition, intervention, location, status</li>
+                        <li><code>get_study_details</code> - Get detailed information for a specific trial</li>
+                        <li><code>search_all_results</code> - Paginated search for comprehensive results</li>
+                    </ul>
+
+                    <p><strong>Data Source</strong></p>
+                    <p>ClinicalTrials.gov is a comprehensive database of privately and publicly funded clinical studies conducted worldwide. Maintained by the U.S. National Library of Medicine (NLM), National Institutes of Health.</p>
+                </div>
+            </div>
+            </div>
+            <!-- End Search Page -->
+
+        <!-- Saved Trials Page -->
+        <div id="savedTrialsPage" class="saved-trials-page">
+            <div class="app-badge">Your Research Collection</div>
+            <h1 class="page-title">Saved Trials</h1>
+            <p class="subtitle">Manage and annotate your saved clinical trials</p>
+
+            <hr class="divider">
+
+            <div class="export-actions" id="exportActions" style="display: none;">
+                <button class="btn-export" onclick="exportSavedTrials('json')">Export JSON</button>
+                <button class="btn-export" onclick="exportSavedTrials('csv')">Export CSV</button>
+                <button class="btn-export btn-remove" onclick="clearAllSaved()">Clear All</button>
+            </div>
+
+            <div id="savedTrialsContainer">
+                <div class="saved-trials-empty">
+                    <div class="saved-trials-empty-icon">📋</div>
+                    <h3>No saved trials yet</h3>
+                    <p>Search for clinical trials and click "Save" to add them here</p>
+                </div>
+            </div>
+        </div>
+        </main>
+    </div>
+
+    <script>
+        // ============================================
+        // State Management
+        // ============================================
+        let currentMode = 'basic';
+        let currentPage = 'search';
+        let currentSearchResults = [];
+        let lastSearchQuery = '';
+        let currentResultCount = 20;
+        let hiddenTrials = new Set(); // Trials hidden from current view
+
+        // Load saved trials from localStorage
+        function getSavedTrials() {
+            try {
+                return JSON.parse(localStorage.getItem('savedTrials') || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveTrial(study) {
+            const saved = getSavedTrials();
+            saved[study.nct_id] = {
+                ...study,
+                savedAt: new Date().toISOString(),
+                notes: saved[study.nct_id]?.notes || ''
+            };
+            localStorage.setItem('savedTrials', JSON.stringify(saved));
+            updateSavedCount();
+        }
+
+        function removeTrial(nctId) {
+            const saved = getSavedTrials();
+            delete saved[nctId];
+            localStorage.setItem('savedTrials', JSON.stringify(saved));
+            updateSavedCount();
+            if (currentPage === 'saved') {
+                renderSavedTrials();
+            }
+        }
+
+        function isTrialSaved(nctId) {
+            const saved = getSavedTrials();
+            return nctId in saved;
+        }
+
+        function updateSavedCount() {
+            const count = Object.keys(getSavedTrials()).length;
+            const badge = document.getElementById('savedCountBadge');
+            badge.textContent = count;
+            badge.classList.toggle('empty', count === 0);
+        }
+
+        function hideTrialFromView(nctId) {
+            hiddenTrials.add(nctId);
+            renderCurrentResults();
+        }
+
+        function showAllHiddenTrials() {
+            hiddenTrials.clear();
+            renderCurrentResults();
+        }
+
+        function renderCurrentResults() {
+            if (currentSearchResults.length === 0) return;
+
+            const visibleStudies = currentSearchResults.filter(s => !hiddenTrials.has(s.nct_id));
+            const hiddenCount = hiddenTrials.size;
+
+            const countEl = document.getElementById('studiesCount');
+            const totalAvailable = currentSearchResults.length;
+            countEl.textContent = `Showing ${visibleStudies.length} of ${totalAvailable} clinical trials`;
+            countEl.classList.remove('hidden');
+
+            let studiesHtml = '';
+
+            // Show hidden trials banner if any are hidden
+            if (hiddenCount > 0) {
+                studiesHtml += `
+                    <div class="hidden-trials-banner">
+                        <span>${hiddenCount} trial${hiddenCount !== 1 ? 's' : ''} hidden from view</span>
+                        <button onclick="showAllHiddenTrials()">Show All</button>
+                    </div>
+                `;
+            }
+
+            studiesHtml += visibleStudies.map(s => renderStudyCard(s, true)).join('');
+
+            // Add load more button if there might be more results
+            const totalCount = window.lastTotalCount || totalAvailable;
+            if (currentSearchResults.length < totalCount) {
+                studiesHtml += `
+                    <div class="load-more-container">
+                        <button class="btn-load-more" onclick="performSearch(true)">
+                            Load More Trials
+                        </button>
+                    </div>
+                `;
+            }
+
+            document.getElementById('studiesContainer').innerHTML = studiesHtml;
+        }
+
+        function saveNotes(nctId, notes) {
+            const saved = getSavedTrials();
+            if (saved[nctId]) {
+                saved[nctId].notes = notes;
+                localStorage.setItem('savedTrials', JSON.stringify(saved));
+                return true;
+            }
+            return false;
+        }
+
+        // ============================================
+        // Page Navigation
+        // ============================================
+        function showPage(page) {
+            currentPage = page;
+
+            // Update nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.page === page);
+            });
+
+            // Show/hide pages
+            const searchPage = document.getElementById('searchPage');
+            const savedPage = document.getElementById('savedTrialsPage');
+
+            if (page === 'search') {
+                searchPage.style.display = 'block';
+                savedPage.classList.remove('active');
+            } else {
+                searchPage.style.display = 'none';
+                savedPage.classList.add('active');
+                renderSavedTrials();
+            }
+        }
+
+        // ============================================
+        // Mode Toggle
+        // ============================================
+        function setMode(mode) {
+            currentMode = mode;
+
+            document.querySelectorAll('.mode-option').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            const desc = document.getElementById('modeDescription');
+            if (mode === 'claude') {
+                desc.textContent = 'Claude AI parses queries intelligently using tool use (slower but more accurate)';
+            } else {
+                desc.textContent = 'Fast keyword extraction - parses queries using pattern matching';
+            }
+        }
+
+        // ============================================
+        // UI Helpers
+        // ============================================
+        function toggleAccordion(header) {
+            header.classList.toggle('active');
+            const content = header.nextElementSibling;
+            content.classList.toggle('active');
+        }
+
+        function setQuery(text) {
+            showPage('search');
+            document.getElementById('queryInput').value = text;
+            document.getElementById('queryInput').focus();
+        }
+
+        function showAlert(type, message) {
+            const container = document.getElementById('alertContainer');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        function clearAlerts() {
+            document.getElementById('alertContainer').innerHTML = '';
+        }
+
+        function getStatusBadgeClass(status) {
+            const s = (status || '').toUpperCase();
+            if (s.includes('RECRUITING')) return 'badge-status-recruiting';
+            if (s.includes('ACTIVE')) return 'badge-status-active';
+            if (s.includes('COMPLETED')) return 'badge-status-completed';
+            return 'badge-status-other';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function truncate(text, maxLength) {
+            if (!text || text.length <= maxLength) return text || '';
+            return text.substring(0, maxLength) + '...';
+        }
+
+        // ============================================
+        // Study Card Rendering
+        // ============================================
+        function renderStudyCard(study, showSaveButton = true) {
+            const statusClass = getStatusBadgeClass(study.status);
+            const status = (study.status || 'Unknown').toUpperCase();
+            const url = study.url || `https://clinicaltrials.gov/study/${study.nct_id}`;
+            const isSaved = isTrialSaved(study.nct_id);
+
+            const saveButtonHtml = showSaveButton ? `
+                <div class="study-card-actions" onclick="event.stopPropagation()">
+                    <button class="btn-save ${isSaved ? 'saved' : ''}" onclick="toggleSaveTrial('${study.nct_id}', this)" data-study='${JSON.stringify(study).replace(/'/g, "&#39;")}'>
+                        ${isSaved ? '✓ Saved' : '+ Save Trial'}
+                    </button>
+                    <button class="btn-hide" onclick="hideTrialFromView('${study.nct_id}')">
+                        Hide
+                    </button>
+                </div>
+            ` : '';
+
+            return `
+                <div class="study-card">
+                    <div class="study-card-header">
+                        <a href="${url}" target="_blank" class="study-nct" onclick="event.stopPropagation()">
+                            ${escapeHtml(study.nct_id)}
+                        </a>
+                    </div>
+                    <h3 class="study-title" onclick="window.open('${url}', '_blank')" style="cursor:pointer">${escapeHtml(study.title)}</h3>
+                    <div class="study-badges">
+                        <span class="study-badge ${statusClass}">${escapeHtml(status)}</span>
+                        <span class="study-badge badge-phase">${escapeHtml(study.phase || 'N/A')}</span>
+                    </div>
+                    <div class="study-detail-section">
+                        <div class="study-detail-label">Conditions</div>
+                        <div class="study-detail-content">${escapeHtml(study.conditions || 'Not specified')}</div>
+                    </div>
+                    <div class="study-detail-section">
+                        <div class="study-detail-label">Interventions</div>
+                        <div class="study-detail-content">${escapeHtml(study.interventions || 'Not specified')}</div>
+                    </div>
+                    ${study.summary ? `<div class="study-summary">${escapeHtml(truncate(study.summary, 500))}</div>` : ''}
+                    ${saveButtonHtml}
+                </div>
+            `;
+        }
+
+        function renderSavedStudyCard(study) {
+            const statusClass = getStatusBadgeClass(study.status);
+            const status = (study.status || 'Unknown').toUpperCase();
+            const url = study.url || `https://clinicaltrials.gov/study/${study.nct_id}`;
+            const savedDate = study.savedAt ? new Date(study.savedAt).toLocaleDateString() : '';
+
+            return `
+                <div class="study-card">
+                    <div class="study-card-header">
+                        <a href="${url}" target="_blank" class="study-nct" onclick="event.stopPropagation()">
+                            ${escapeHtml(study.nct_id)}
+                        </a>
+                    </div>
+                    <h3 class="study-title" onclick="window.open('${url}', '_blank')" style="cursor:pointer">${escapeHtml(study.title)}</h3>
+                    <div class="study-badges">
+                        <span class="study-badge ${statusClass}">${escapeHtml(status)}</span>
+                        <span class="study-badge badge-phase">${escapeHtml(study.phase || 'N/A')}</span>
+                    </div>
+                    <div class="study-detail-section">
+                        <div class="study-detail-label">Conditions</div>
+                        <div class="study-detail-content">${escapeHtml(study.conditions || 'Not specified')}</div>
+                    </div>
+                    <div class="study-detail-section">
+                        <div class="study-detail-label">Interventions</div>
+                        <div class="study-detail-content">${escapeHtml(study.interventions || 'Not specified')}</div>
+                    </div>
+                    ${study.summary ? `<div class="study-summary">${escapeHtml(truncate(study.summary, 300))}</div>` : ''}
+
+                    <div class="notes-section">
+                        <div class="notes-label">📝 Notes</div>
+                        <textarea class="notes-textarea" id="notes-${study.nct_id}" placeholder="Add your notes about this trial...">${escapeHtml(study.notes || '')}</textarea>
+                        <div class="notes-actions">
+                            <button class="btn-save-notes" onclick="handleSaveNotes('${study.nct_id}')">Save Notes</button>
+                            <span class="notes-saved-indicator" id="saved-indicator-${study.nct_id}">✓ Saved</span>
+                        </div>
+                    </div>
+
+                    <div class="study-card-actions">
+                        <span class="saved-date">Saved on ${savedDate}</span>
+                        <button class="btn-remove" onclick="removeTrial('${study.nct_id}')">Remove</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleSaveTrial(nctId, button) {
+            if (isTrialSaved(nctId)) {
+                removeTrial(nctId);
+                button.classList.remove('saved');
+                button.textContent = '+ Save Trial';
+            } else {
+                const studyData = JSON.parse(button.dataset.study.replace(/&#39;/g, "'"));
+                saveTrial(studyData);
+                button.classList.add('saved');
+                button.textContent = '✓ Saved';
+            }
+        }
+
+        function handleSaveNotes(nctId) {
+            const textarea = document.getElementById(`notes-${nctId}`);
+            const indicator = document.getElementById(`saved-indicator-${nctId}`);
+
+            if (saveNotes(nctId, textarea.value)) {
+                indicator.classList.add('visible');
+                setTimeout(() => indicator.classList.remove('visible'), 2000);
+            }
+        }
+
+        // ============================================
+        // Saved Trials Page
+        // ============================================
+        function renderSavedTrials() {
+            const saved = getSavedTrials();
+            const trials = Object.values(saved).sort((a, b) =>
+                new Date(b.savedAt) - new Date(a.savedAt)
+            );
+
+            const container = document.getElementById('savedTrialsContainer');
+            const exportActions = document.getElementById('exportActions');
+
+            if (trials.length === 0) {
+                exportActions.style.display = 'none';
+                container.innerHTML = `
+                    <div class="saved-trials-empty">
+                        <div class="saved-trials-empty-icon">📋</div>
+                        <h3>No saved trials yet</h3>
+                        <p>Search for clinical trials and click "Save" to add them here</p>
+                    </div>
+                `;
+            } else {
+                exportActions.style.display = 'flex';
+                container.innerHTML = trials.map(renderSavedStudyCard).join('');
+            }
+        }
+
+        function exportSavedTrials(format) {
+            const saved = getSavedTrials();
+            const trials = Object.values(saved);
+
+            if (trials.length === 0) {
+                alert('No trials to export');
+                return;
+            }
+
+            let content, filename, type;
+
+            if (format === 'json') {
+                content = JSON.stringify(trials, null, 2);
+                filename = 'saved-trials.json';
+                type = 'application/json';
+            } else {
+                // CSV export
+                const headers = ['NCT ID', 'Title', 'Status', 'Phase', 'Conditions', 'Interventions', 'Notes', 'Saved Date'];
+                const rows = trials.map(t => [
+                    t.nct_id,
+                    `"${(t.title || '').replace(/"/g, '""')}"`,
+                    t.status,
+                    t.phase,
+                    `"${(t.conditions || '').replace(/"/g, '""')}"`,
+                    `"${(t.interventions || '').replace(/"/g, '""')}"`,
+                    `"${(t.notes || '').replace(/"/g, '""')}"`,
+                    t.savedAt ? new Date(t.savedAt).toLocaleDateString() : ''
+                ].join(','));
+                content = [headers.join(','), ...rows].join('\n');
+                filename = 'saved-trials.csv';
+                type = 'text/csv';
+            }
+
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function clearAllSaved() {
+            if (confirm('Are you sure you want to remove all saved trials? This cannot be undone.')) {
+                localStorage.removeItem('savedTrials');
+                updateSavedCount();
+                renderSavedTrials();
+            }
+        }
+
+        // ============================================
+        // AI Trace Panel
+        // ============================================
+        function renderAITracePanel(data) {
+            const toolExecutions = data.tool_executions || [];
+            const aiAnalysis = data.ai_analysis || '';
+            const studyCount = (data.studies || []).length;
+
+            let toolCallsHtml = '';
+            toolExecutions.forEach((exec, idx) => {
+                const params = JSON.stringify(exec.input || {}, null, 2);
+                toolCallsHtml += `
+                    <div class="trace-tool-call">
+                        <div class="trace-tool-name">${idx + 1}. ${escapeHtml(exec.tool)}</div>
+                        <div class="trace-tool-params">${escapeHtml(params)}</div>
+                    </div>
+                `;
+            });
+
+            if (toolCallsHtml === '' && data.search_params) {
+                const params = JSON.stringify(data.search_params, null, 2);
+                toolCallsHtml = `
+                    <div class="trace-tool-call">
+                        <div class="trace-tool-name">1. search_studies</div>
+                        <div class="trace-tool-params">${escapeHtml(params)}</div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="trace-panel">
+                    <div class="trace-header">
+                        <div class="trace-header-icon">AI</div>
+                        <span class="trace-header-title">Claude AI Processing Trace</span>
+                        <span class="trace-header-badge">Claude Mode</span>
+                        <button class="trace-toggle" onclick="toggleTraceDetails(this)">Show Details</button>
+                    </div>
+                    <div class="trace-step trace-step-complete">
+                        <div class="trace-step-label">Step 1: Query Analysis</div>
+                        <div class="trace-step-content">"${escapeHtml(data.original_query || '')}"</div>
+                    </div>
+                    <div class="trace-step trace-step-complete">
+                        <div class="trace-step-label">Step 2: Tool Selection & Execution</div>
+                        <div class="trace-details">${toolCallsHtml}</div>
+                        <div class="trace-step-content trace-summary-inline">
+                            ${toolExecutions.length || 1} tool call${(toolExecutions.length || 1) !== 1 ? 's' : ''} executed
+                        </div>
+                    </div>
+                    ${aiAnalysis ? `
+                    <div class="trace-step trace-step-complete">
+                        <div class="trace-step-label">Step 3: AI Analysis & Response</div>
+                        <div class="trace-details">
+                            <div class="trace-ai-response">
+                                <div class="trace-ai-response-label"><span>Claude's Analysis</span></div>
+                                <div class="trace-ai-response-content">${escapeHtml(aiAnalysis)}</div>
+                            </div>
+                        </div>
+                        <div class="trace-step-content trace-summary-inline">Analysis complete</div>
+                    </div>
+                    ` : ''}
+                    <div class="trace-summary">
+                        <div class="trace-stat">
+                            <div class="trace-stat-value">${toolExecutions.length || 1}</div>
+                            <div class="trace-stat-label">Tool Calls</div>
+                        </div>
+                        <div class="trace-stat">
+                            <div class="trace-stat-value">${studyCount}</div>
+                            <div class="trace-stat-label">Studies Found</div>
+                        </div>
+                        <div class="trace-stat">
+                            <div class="trace-stat-value">${aiAnalysis ? 'Yes' : 'No'}</div>
+                            <div class="trace-stat-label">AI Summary</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleTraceDetails(btn) {
+            const panel = btn.closest('.trace-panel');
+            const details = panel.querySelectorAll('.trace-details');
+            const summaries = panel.querySelectorAll('.trace-summary-inline');
+            const isExpanded = details[0]?.classList.contains('expanded');
+
+            details.forEach(el => el.classList.toggle('expanded', !isExpanded));
+            summaries.forEach(el => el.style.display = isExpanded ? 'block' : 'none');
+            btn.textContent = isExpanded ? 'Show Details' : 'Hide Details';
+        }
+
+        // ============================================
+        // Search Functions
+        // ============================================
+        async function performSearch(loadMore = false) {
+            const query = document.getElementById('queryInput').value.trim();
+
+            if (!query) {
+                showAlert('warning', 'Please enter a search query to continue');
+                return;
+            }
+
+            const searchBtn = document.getElementById('searchBtn');
+            searchBtn.disabled = true;
+            searchBtn.textContent = loadMore ? 'Loading more...' : 'Searching...';
+
+            if (!loadMore) {
+                clearAlerts();
+                document.getElementById('welcomeSection').classList.add('hidden');
+                document.getElementById('resultsSection').classList.remove('hidden');
+                currentResultCount = 20;
+                currentSearchResults = [];
+                lastSearchQuery = query;
+                hiddenTrials.clear(); // Clear hidden trials for new search
+
+                const loadingMsg = currentMode === 'claude'
+                    ? 'Claude is analyzing your query...'
+                    : 'Processing your query...';
+
+                document.getElementById('studiesContainer').innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>${loadingMsg}</p>
+                    </div>
+                `;
+            }
+
+            try {
+                const maxResults = loadMore ? currentResultCount + 20 : 20;
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, max_results: maxResults, mode: currentMode })
+                });
+
+                const data = await response.json();
+
+                // Show mode badge and parsed search parameters
+                const modeBadge = data.mode === 'claude'
+                    ? '<span class="mode-badge mode-badge-claude">Claude AI</span>'
+                    : '<span class="mode-badge mode-badge-basic">Keyword</span>';
+
+                if (data.mode === 'claude') {
+                    document.getElementById('toolExecution').innerHTML = renderAITracePanel(data);
+                    document.getElementById('aiAnalysis').classList.add('hidden');
+                } else {
+                    if (data.search_params) {
+                        const params = data.search_params;
+                        const paramParts = [];
+                        if (params.condition) paramParts.push(`condition="${params.condition}"`);
+                        if (params.intervention) paramParts.push(`intervention="${params.intervention}"`);
+                        if (params.location) paramParts.push(`location="${params.location}"`);
+                        if (params.status) paramParts.push(`status="${params.status}"`);
+
+                        document.getElementById('toolExecution').innerHTML = `
+                            <div class="tool-card">
+                                <div class="tool-name">Tool: search_studies ${modeBadge}</div>
+                                <div class="tool-input">${paramParts.join(', ') || 'No specific parameters extracted'}</div>
+                            </div>
+                        `;
+                    } else {
+                        document.getElementById('toolExecution').innerHTML = `
+                            <div class="tool-card">
+                                <div class="tool-name">Tool: search_studies ${modeBadge}</div>
+                                <div class="tool-input">query=${escapeHtml(query)}</div>
+                            </div>
+                        `;
+                    }
+                    document.getElementById('aiAnalysis').classList.add('hidden');
+                }
+
+                if (!data.success) {
+                    document.getElementById('studiesContainer').innerHTML = `
+                        <div class="alert alert-error">
+                            <strong>Error:</strong> ${escapeHtml(data.error || 'Search failed')}
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (data.studies.length === 0) {
+                    document.getElementById('studiesCount').classList.add('hidden');
+                    document.getElementById('studiesContainer').innerHTML = `
+                        <div class="alert alert-warning">No studies found matching your query. Try different search terms.</div>
+                    `;
+                    return;
+                }
+
+                currentSearchResults = data.studies;
+                currentResultCount = data.studies.length;
+                window.lastTotalCount = data.total_count || data.studies.length;
+
+                // Render results (handles hidden trials and load more)
+                renderCurrentResults();
+
+                if (!loadMore) {
+                    showAlert('success', 'Search completed successfully');
+                }
+
+            } catch (error) {
+                document.getElementById('studiesContainer').innerHTML = `
+                    <div class="alert alert-error">
+                        <strong>Error:</strong> ${escapeHtml(error.message || 'Network error')}
+                    </div>
+                `;
+            } finally {
+                searchBtn.disabled = false;
+                searchBtn.textContent = 'Search Trials';
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('queryInput').value = '';
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('welcomeSection').classList.remove('hidden');
+            document.getElementById('aiAnalysis').classList.add('hidden');
+            currentSearchResults = [];
+            clearAlerts();
+        }
+
+        // ============================================
+        // Initialization
+        // ============================================
+        document.getElementById('queryInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                performSearch();
+            }
+        });
+
+        // Initialize saved count on page load
+        updateSavedCount();
+    </script>
+</body>
+</html>

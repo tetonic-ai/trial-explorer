@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/public/$1" }
+  ],
+  "functions": {
+    "api/search.py": {
+      "maxDuration": 60
+    }
+  }
+}
