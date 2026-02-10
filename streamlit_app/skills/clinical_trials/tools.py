@@ -9,16 +9,14 @@ from skills.base import ToolDefinition
 BASE_URL = "https://clinicaltrials.gov/api/v2"
 REQUEST_TIMEOUT = 30
 
+ALL_STATUS_VALUES = [
+    "RECRUITING", "NOT_YET_RECRUITING", "ENROLLING_BY_INVITATION",
+    "ACTIVE_NOT_RECRUITING", "SUSPENDED", "TERMINATED", "COMPLETED", "WITHDRAWN"
+]
+
 
 def extract_study_summary(study: Dict) -> Dict[str, Any]:
-    """Extract key information from a study for quick overview.
-
-    Args:
-        study: A study dictionary from the API response
-
-    Returns:
-        Dictionary with essential study information
-    """
+    """Extract key information from a study for quick overview."""
     protocol = study.get('protocolSection', {})
     identification = protocol.get('identificationModule', {})
     status_module = protocol.get('statusModule', {})
@@ -28,14 +26,7 @@ def extract_study_summary(study: Dict) -> Dict[str, Any]:
 
     nct_id = identification.get('nctId')
 
-    # Extract intervention names
-    interventions = []
-    for intervention in arms_module.get('interventions', []):
-        name = intervention.get('name')
-        if name:
-            interventions.append(name)
-
-    # Format phases
+    interventions = [i.get('name') for i in arms_module.get('interventions', []) if i.get('name')]
     phases = design.get('phases', [])
     phase_str = ', '.join(phases) if phases else 'N/A'
 
@@ -56,32 +47,22 @@ def extract_study_summary(study: Dict) -> Dict[str, Any]:
 def execute_search_studies(
     condition: Optional[str] = None,
     intervention: Optional[str] = None,
+    term: Optional[str] = None,
     location: Optional[str] = None,
     sponsor: Optional[str] = None,
     status: Optional[str] = None,
     page_size: int = 10,
     sort: str = "LastUpdatePostDate:desc"
 ) -> Dict[str, Any]:
-    """Execute the search_studies tool.
-
-    Args:
-        condition: Disease or condition to search for
-        intervention: Treatment or intervention
-        location: Geographic location
-        sponsor: Sponsor or collaborator name
-        status: Study status filter
-        page_size: Number of results per page
-        sort: Sort order
-
-    Returns:
-        Dictionary with total_count, studies list, and has_more flag
-    """
+    """Execute the search_studies tool."""
     params = {}
 
     if condition:
         params['query.cond'] = condition
     if intervention:
         params['query.intr'] = intervention
+    if term:
+        params['query.term'] = term
     if location:
         params['query.locn'] = location
     if sponsor:
@@ -102,10 +83,7 @@ def execute_search_studies(
         response.raise_for_status()
         data = response.json()
 
-        # Extract and summarize studies
-        studies = []
-        for study in data.get('studies', []):
-            studies.append(extract_study_summary(study))
+        studies = [extract_study_summary(s) for s in data.get('studies', [])]
 
         return {
             "total_count": data.get('totalCount', 0),
@@ -123,14 +101,7 @@ def execute_search_studies(
 
 
 def execute_get_study_details(nct_id: str) -> Dict[str, Any]:
-    """Execute the get_study_details tool.
-
-    Args:
-        nct_id: The NCT ID of the trial
-
-    Returns:
-        Dictionary with comprehensive study information
-    """
+    """Execute the get_study_details tool."""
     try:
         response = requests.get(
             f"{BASE_URL}/studies/{nct_id}",
@@ -150,24 +121,26 @@ def execute_get_study_details(nct_id: str) -> Dict[str, Any]:
         contacts_module = protocol.get('contactsLocationsModule', {})
         sponsors_module = protocol.get('sponsorCollaboratorsModule', {})
 
-        # Extract locations with facility names
         locations = []
-        for loc in contacts_module.get('locations', []):
-            location_info = {
+        for loc in contacts_module.get('locations', [])[:10]:
+            locations.append({
                 'facility': loc.get('facility'),
                 'city': loc.get('city'),
                 'state': loc.get('state'),
                 'country': loc.get('country'),
                 'status': loc.get('status')
-            }
-            locations.append(location_info)
+            })
+
+        # Normalize interventions to name strings (consistent with extract_study_summary)
+        intervention_names = [i.get('name') for i in arms_module.get('interventions', []) if i.get('name')]
+        phases = design.get('phases', [])
 
         return {
             "nct_id": nct_id,
             "url": f"https://clinicaltrials.gov/study/{nct_id}",
             "title": identification.get('officialTitle') or identification.get('briefTitle'),
             "status": status_module.get('overallStatus'),
-            "phase": design.get('phases', []),
+            "phase": ', '.join(phases) if phases else 'N/A',
             "enrollment": design.get('enrollmentInfo', {}),
             "brief_summary": description.get('briefSummary'),
             "detailed_description": description.get('detailedDescription'),
@@ -179,8 +152,9 @@ def execute_get_study_details(nct_id: str) -> Dict[str, Any]:
                 "healthy_volunteers": eligibility.get('healthyVolunteers')
             },
             "conditions": conditions_module.get('conditions', []),
-            "interventions": arms_module.get('interventions', []),
-            "locations": locations[:10],  # Limit to first 10 locations
+            "interventions": intervention_names,
+            "interventions_detail": arms_module.get('interventions', []),
+            "locations": locations,
             "total_locations": len(contacts_module.get('locations', [])),
             "sponsors": sponsors_module,
             "last_update": status_module.get('lastUpdatePostDateStruct', {})
@@ -198,33 +172,34 @@ def execute_get_study_details(nct_id: str) -> Dict[str, Any]:
 def execute_search_all_results(
     condition: Optional[str] = None,
     intervention: Optional[str] = None,
+    term: Optional[str] = None,
+    location: Optional[str] = None,
+    sponsor: Optional[str] = None,
     status: Optional[str] = None,
+    sort: str = "LastUpdatePostDate:desc",
     max_results: int = 50
 ) -> Dict[str, Any]:
-    """Execute the search_all_results tool with pagination.
-
-    Args:
-        condition: Disease or condition to search for
-        intervention: Treatment or intervention
-        status: Study status filter
-        max_results: Maximum number of results to retrieve
-
-    Returns:
-        Dictionary with total_retrieved and studies list
-    """
+    """Execute the search_all_results tool with pagination."""
     all_studies = []
     page_token = None
-    max_results = min(max_results, 200)  # Cap at 200 to prevent excessive API calls
+    max_results = min(max_results, 200)
 
     while len(all_studies) < max_results:
         params = {
             'pageSize': min(100, max_results - len(all_studies)),
-            'format': 'json'
+            'format': 'json',
+            'sort': sort
         }
         if condition:
             params['query.cond'] = condition
         if intervention:
             params['query.intr'] = intervention
+        if term:
+            params['query.term'] = term
+        if location:
+            params['query.locn'] = location
+        if sponsor:
+            params['query.spons'] = sponsor
         if status:
             params['filter.overallStatus'] = status
         if page_token:
@@ -251,11 +226,12 @@ def execute_search_all_results(
                 return {
                     "error": "Rate limit exceeded",
                     "partial_results": all_studies,
-                    "total_retrieved": len(all_studies)
+                    "total_retrieved": len(all_studies),
+                    "studies": all_studies
                 }
-            return {"error": f"HTTP error: {e.response.status_code}", "partial_results": all_studies}
+            return {"error": f"HTTP error: {e.response.status_code}", "partial_results": all_studies, "studies": all_studies}
         except Exception as e:
-            return {"error": str(e), "partial_results": all_studies}
+            return {"error": str(e), "partial_results": all_studies, "studies": all_studies}
 
     return {
         "total_retrieved": len(all_studies),
@@ -279,6 +255,10 @@ def search_studies_tool() -> ToolDefinition:
                     "type": "string",
                     "description": "Treatment or intervention to search for (e.g., 'Pembrolizumab', 'immunotherapy', 'radiation')"
                 },
+                "term": {
+                    "type": "string",
+                    "description": "General search term for full-text search across all fields. Use when query doesn't fit specific fields like condition or intervention."
+                },
                 "location": {
                     "type": "string",
                     "description": "Geographic location (e.g., 'New York', 'California', 'Texas')"
@@ -289,16 +269,7 @@ def search_studies_tool() -> ToolDefinition:
                 },
                 "status": {
                     "type": "string",
-                    "enum": [
-                        "RECRUITING",
-                        "NOT_YET_RECRUITING",
-                        "ENROLLING_BY_INVITATION",
-                        "ACTIVE_NOT_RECRUITING",
-                        "SUSPENDED",
-                        "TERMINATED",
-                        "COMPLETED",
-                        "WITHDRAWN"
-                    ],
+                    "enum": ALL_STATUS_VALUES,
                     "description": "Study status filter. RECRUITING means currently accepting participants."
                 },
                 "page_size": {
@@ -353,15 +324,27 @@ def search_all_results_tool() -> ToolDefinition:
                     "type": "string",
                     "description": "Treatment or intervention to search for"
                 },
+                "term": {
+                    "type": "string",
+                    "description": "General search term for full-text search across all fields."
+                },
+                "location": {
+                    "type": "string",
+                    "description": "Geographic location (e.g., 'New York', 'California')"
+                },
+                "sponsor": {
+                    "type": "string",
+                    "description": "Sponsor or collaborator name"
+                },
                 "status": {
                     "type": "string",
-                    "enum": [
-                        "RECRUITING",
-                        "NOT_YET_RECRUITING",
-                        "ACTIVE_NOT_RECRUITING",
-                        "COMPLETED"
-                    ],
+                    "enum": ALL_STATUS_VALUES,
                     "description": "Study status filter"
+                },
+                "sort": {
+                    "type": "string",
+                    "description": "Sort order (default: 'LastUpdatePostDate:desc')",
+                    "default": "LastUpdatePostDate:desc"
                 },
                 "max_results": {
                     "type": "integer",

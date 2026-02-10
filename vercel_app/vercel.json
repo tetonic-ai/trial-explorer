@@ -5,6 +5,15 @@
   "functions": {
     "api/search.py": {
       "maxDuration": 60
+    },
+    "api/chat.py": {
+      "maxDuration": 60
+    },
+    "api/compare.py": {
+      "maxDuration": 60
+    },
+    "api/patient_match.py": {
+      "maxDuration": 60
     }
   }
 }
