@@ -36,11 +36,13 @@ class AgentResponse:
         tool_calls: List of tool calls made in this step
         tool_results: Results from executing tools
         is_final: Whether this is the final response
+        messages: Full conversation history for multi-turn support
     """
     text: str
     tool_calls: List[Dict[str, Any]]
     tool_results: List[ToolExecutionResult]
     is_final: bool
+    messages: List[Dict[str, Any]] = field(default_factory=list)
 
 
 class AgentExecutor:
@@ -95,7 +97,7 @@ class AgentExecutor:
         for skill in self.registry.get_all_skills():
             contexts.append(f"## {skill.metadata.name}\n{skill.get_system_context()}")
 
-        base_prompt = """You are a helpful assistant with access to various tools for querying databases and retrieving information.
+        base_prompt = """You are a clinical trials research assistant with access to the ClinicalTrials.gov database. You help oncology teams survey the clinical trial landscape for specific conditions and interventions.
 
 When a user asks a question:
 1. Analyze what information is needed
@@ -108,6 +110,15 @@ Guidelines:
 - If a tool returns an error, explain the issue and suggest alternatives
 - Present information in a clear, organized format
 - For clinical trials, include: NCT ID (with link), title, status, phase, conditions, interventions, and a brief summary
+- When results contain partial data (e.g., from rate limiting), present what was retrieved and note it is partial
+
+Search Strategy Tips:
+- Use the `condition` field for diseases (e.g., "breast cancer", "non-small cell lung cancer")
+- Use the `intervention` field for drugs/treatments (e.g., "pembrolizumab", "CAR-T")
+- Use the `term` field for general full-text search when the query doesn't fit condition/intervention
+- Combine multiple fields for precision (condition + intervention + status)
+- For broad landscape surveys, use search_all_results with higher max_results
+- When comparing trials, fetch full details with get_study_details for each trial
 
 Available Skills:
 """
@@ -181,11 +192,13 @@ Available Skills:
 
             # Check if we're done (no tool calls)
             if response.stop_reason == "end_turn" or not tool_calls:
+                messages.append({"role": "assistant", "content": response.content})
                 yield AgentResponse(
                     text=text,
                     tool_calls=[],
                     tool_results=[],
-                    is_final=True
+                    is_final=True,
+                    messages=messages
                 )
                 return
 
@@ -200,7 +213,10 @@ Available Skills:
                     actual_result = result.get("result", result)
                     error = result.get("error")
                 else:
-                    success = "error" not in result
+                    # A result with both "error" and "studies" is a partial success
+                    # (e.g., rate limit hit after fetching some results)
+                    has_data = "studies" in result or "partial_results" in result
+                    success = "error" not in result or has_data
                     actual_result = result
                     error = result.get("error")
 
@@ -217,7 +233,8 @@ Available Skills:
                 text=text,
                 tool_calls=tool_calls,
                 tool_results=tool_results,
-                is_final=False
+                is_final=False,
+                messages=messages
             )
 
             # Add assistant response to messages
@@ -250,5 +267,6 @@ Available Skills:
             text="Maximum iterations reached. Please try a more specific query.",
             tool_calls=[],
             tool_results=[],
-            is_final=True
+            is_final=True,
+            messages=messages
         )
