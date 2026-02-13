@@ -766,7 +766,15 @@ def run_claude_agent(query, api_key, system_prompt=None, max_iterations=5,
         }
     except Exception as e:
         error_type = type(e).__name__
-        return {"error": f"{error_type}: {str(e)}", "success": False}
+        error_str = str(e)
+        # Friendly messages for common errors
+        if 'rate_limit' in error_str.lower() or '429' in error_str:
+            return {"error": "Rate limit reached. Please wait a minute and try again.", "success": False}
+        if 'timeout' in error_str.lower():
+            return {"error": "Request timed out. Please try a simpler query or try again.", "success": False}
+        if 'authentication' in error_str.lower() or 'api_key' in error_str.lower() or '401' in error_str:
+            return {"error": "API key issue. Please check the Anthropic API key configuration.", "success": False}
+        return {"error": f"{error_type}: {error_str}", "success": False}
 
 
 def _serialize_messages(messages):
