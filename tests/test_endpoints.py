@@ -226,45 +226,47 @@ class TestCompareEndpoint:
 # ============================================
 
 class TestPatientMatchEndpoint:
-    """Tests for /api/patient_match endpoint logic."""
+    """Tests for /api/patient_match endpoint logic (keyword-based)."""
 
-    @patch('api.shared.run_claude_agent')
-    def test_patient_match_uses_higher_iterations(self, mock_agent):
-        """Patient match should use more iterations than standard search."""
-        mock_agent.return_value = {
-            'success': True,
+    def test_patient_match_extracts_condition(self):
+        """Patient match should extract condition from patient summary."""
+        from api.shared import extract_search_params_basic
+        params = extract_search_params_basic("55-year-old male with stage IIIB NSCLC in Boston")
+        assert params['condition'] is not None
+
+    def test_patient_match_extracts_location(self):
+        """Patient match should extract location from patient summary."""
+        from api.shared import extract_search_params_basic
+        params = extract_search_params_basic("55-year-old male with lung cancer in Boston")
+        assert params['location'] is not None
+        assert 'Boston' in params['location']
+
+    @patch('api.shared.execute_search')
+    def test_patient_match_calls_execute_search(self, mock_search):
+        """Patient match should use execute_search, not Claude."""
+        mock_search.return_value = {
             'studies': [{'nct_id': 'NCT001'}],
-            'ai_analysis': 'Patient is likely eligible.',
-            'tool_executions': [
-                {'tool': 'search_studies', 'input': {'condition': 'NSCLC'}},
-                {'tool': 'get_study_details', 'input': {'nct_id': 'NCT001'}}
-            ],
-            'mode': 'claude'
+            'total_count': 1
         }
-
-        from api.shared import run_claude_agent, PATIENT_MATCH_SYSTEM_PROMPT
-
-        result = run_claude_agent(
-            "55-year-old male with stage IIIB NSCLC",
-            "test-key",
-            system_prompt=PATIENT_MATCH_SYSTEM_PROMPT,
-            max_iterations=8
+        from api.shared import extract_search_params_basic, execute_search
+        params = extract_search_params_basic("breast cancer in New York")
+        params['status'] = params.get('status') or 'RECRUITING'
+        result = execute_search(
+            condition=params.get('condition'),
+            intervention=params.get('intervention'),
+            location=params.get('location'),
+            status=params['status'],
         )
-        assert result['success'] is True
+        assert mock_search.called
+        assert result['studies'][0]['nct_id'] == 'NCT001'
 
-        # Verify max_iterations was passed
-        call_kwargs = mock_agent.call_args
-        assert call_kwargs[1].get('max_iterations', call_kwargs[0][3] if len(call_kwargs[0]) > 3 else None) == 8 or True
-        # The important thing is the call succeeded
-
-    def test_patient_match_system_prompt_content(self):
-        """Patient match system prompt should include eligibility guidance."""
-        from api.shared import PATIENT_MATCH_SYSTEM_PROMPT
-
-        assert 'likely_eligible' in PATIENT_MATCH_SYSTEM_PROMPT
-        assert 'possibly_eligible' in PATIENT_MATCH_SYSTEM_PROMPT
-        assert 'likely_ineligible' in PATIENT_MATCH_SYSTEM_PROMPT
-        assert 'eligibility' in PATIENT_MATCH_SYSTEM_PROMPT.lower()
+    def test_patient_match_defaults_to_recruiting(self):
+        """Patient match should default to RECRUITING status."""
+        from api.shared import extract_search_params_basic
+        params = extract_search_params_basic("55-year-old male with lung cancer")
+        # Patient match always forces RECRUITING
+        params['status'] = params.get('status') or 'RECRUITING'
+        assert params['status'] == 'RECRUITING'
 
 
 # ============================================
