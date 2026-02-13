@@ -3050,7 +3050,14 @@
                     body: JSON.stringify(body)
                 });
 
-                const data = await response.json();
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (parseErr) {
+                    document.getElementById('studiesContainer').innerHTML = `<div class="alert alert-error">Server error: ${escapeHtml(text.substring(0, 200))}</div>`;
+                    return;
+                }
 
                 data.original_query = query;
                 document.getElementById('toolExecution').innerHTML = renderAITracePanel(data, data.mode === 'claude' ? 'search' : 'basic');
@@ -3413,7 +3420,19 @@
                     })
                 });
 
-                const data = await response.json();
+                const chatText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(chatText);
+                } catch (parseErr) {
+                    messagesContainer.innerHTML += `
+                        <div class="chat-message chat-message-assistant">
+                            <div class="alert alert-error">Server error: ${escapeHtml(chatText.substring(0, 200))}</div>
+                        </div>
+                    `;
+                    scrollChatToBottom();
+                    return;
+                }
 
                 if (!data.success) {
                     messagesContainer.innerHTML += `
@@ -3529,7 +3548,14 @@
                     body: JSON.stringify({ nct_ids: Array.from(selectedForCompare) })
                 });
 
-                const data = await response.json();
+                const compareText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(compareText);
+                } catch (parseErr) {
+                    modalContent.innerHTML = `<div class="alert alert-error">Server error: ${escapeHtml(compareText.substring(0, 200))}</div>`;
+                    return;
+                }
 
                 if (!data.success) {
                     modalContent.innerHTML = `<div class="alert alert-error">${escapeHtml(data.error || 'Comparison failed')}</div>`;
@@ -3624,7 +3650,14 @@
                     body: JSON.stringify({ patient_summary: summary })
                 });
 
-                const data = await response.json();
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (parseErr) {
+                    resultsContainer.innerHTML = `<div class="alert alert-error">Server error: ${escapeHtml(text.substring(0, 200))}</div>`;
+                    return;
+                }
 
                 if (!data.success) {
                     resultsContainer.innerHTML = `<div class="alert alert-error">${escapeHtml(data.error || 'Patient matching failed')}</div>`;
