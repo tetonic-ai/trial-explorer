@@ -19,7 +19,9 @@ def sample_study_raw():
             },
             "statusModule": {
                 "overallStatus": "RECRUITING",
-                "lastUpdatePostDateStruct": {"date": "2025-01-15"}
+                "lastUpdatePostDateStruct": {"date": "2025-01-15"},
+                "startDateStruct": {"date": "2024-06-01"},
+                "completionDateStruct": {"date": "2027-12-31"}
             },
             "designModule": {
                 "phases": ["PHASE3"],
@@ -119,10 +121,16 @@ def sample_study_summary():
         "status": "RECRUITING",
         "phase": "PHASE3",
         "enrollment": 500,
+        "enrollment_type": "ESTIMATED",
         "conditions": "Non-Small Cell Lung Cancer, NSCLC",
         "interventions": "Drug X, Placebo",
         "summary": "This study evaluates Drug X in patients with advanced NSCLC.",
-        "last_update": "2025-01-15"
+        "last_update": "2025-01-15",
+        "sponsor": "Pharma Corp",
+        "start_date": "2024-06-01",
+        "completion_date": "2027-12-31",
+        "location_count": 2,
+        "location_summary": "New York, New York + 1 more site",
     }
 
 

@@ -137,3 +137,68 @@ class TestExtractStudySummary:
     def test_last_update_missing(self, sample_study_minimal):
         result = extract_study_summary(sample_study_minimal)
         assert result['last_update'] is None
+
+    # --- New enriched fields ---
+
+    def test_sponsor_extraction(self, sample_study_raw):
+        result = extract_study_summary(sample_study_raw)
+        assert result['sponsor'] == 'Pharma Corp'
+
+    def test_sponsor_missing(self, sample_study_minimal):
+        result = extract_study_summary(sample_study_minimal)
+        assert result['sponsor'] == ''
+
+    def test_start_date_extraction(self, sample_study_raw):
+        result = extract_study_summary(sample_study_raw)
+        assert result['start_date'] == '2024-06-01'
+
+    def test_completion_date_extraction(self, sample_study_raw):
+        result = extract_study_summary(sample_study_raw)
+        assert result['completion_date'] == '2027-12-31'
+
+    def test_dates_missing(self, sample_study_minimal):
+        result = extract_study_summary(sample_study_minimal)
+        assert result['start_date'] == ''
+        assert result['completion_date'] == ''
+
+    def test_enrollment_type(self, sample_study_raw):
+        result = extract_study_summary(sample_study_raw)
+        assert result['enrollment_type'] == 'ESTIMATED'
+
+    def test_enrollment_type_missing(self, sample_study_minimal):
+        result = extract_study_summary(sample_study_minimal)
+        assert result['enrollment_type'] == ''
+
+    def test_location_count(self, sample_study_raw):
+        result = extract_study_summary(sample_study_raw)
+        assert result['location_count'] == 2
+
+    def test_location_count_zero(self, sample_study_minimal):
+        result = extract_study_summary(sample_study_minimal)
+        assert result['location_count'] == 0
+
+    def test_location_summary(self, sample_study_raw):
+        result = extract_study_summary(sample_study_raw)
+        assert result['location_summary'] == 'New York, New York + 1 more site'
+
+    def test_location_summary_empty(self, sample_study_minimal):
+        result = extract_study_summary(sample_study_minimal)
+        assert result['location_summary'] == ''
+
+    def test_location_summary_single_site(self):
+        """Single location should show just the city, not '+ 0 more'."""
+        study = {
+            "protocolSection": {
+                "identificationModule": {"nctId": "NCT00000006"},
+                "statusModule": {},
+                "designModule": {},
+                "contactsLocationsModule": {
+                    "locations": [
+                        {"facility": "Test Hospital", "city": "Boston", "state": "Massachusetts"}
+                    ]
+                }
+            }
+        }
+        result = extract_study_summary(study)
+        assert result['location_summary'] == 'Boston, Massachusetts'
+        assert result['location_count'] == 1
