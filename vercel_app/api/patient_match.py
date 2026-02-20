@@ -1,19 +1,19 @@
 """
 Vercel Serverless Function for Patient-Trial Matching
 
-Accepts a patient summary, uses Claude to extract criteria,
-search for matching trials, and assess eligibility fit.
+Accepts a patient summary, extracts search criteria using keyword matching,
+and searches ClinicalTrials.gov for matching recruiting trials.
+No Claude API required - uses the same keyword extraction as basic search.
 """
 
 from http.server import BaseHTTPRequestHandler
 
 from .shared import (
-    run_claude_agent,
+    extract_search_params_basic,
+    execute_search,
     send_json_response,
     handle_cors_preflight,
     read_request_body,
-    get_api_key,
-    PATIENT_MATCH_SYSTEM_PROMPT,
 )
 
 
@@ -29,40 +29,29 @@ class handler(BaseHTTPRequestHandler):
                 })
                 return
 
-            api_key = get_api_key()
-            if not api_key:
-                send_json_response(self, 200, {
-                    "error": "Patient matching requires ANTHROPIC_API_KEY",
-                    "success": False
-                })
-                return
+            # Extract search parameters from patient summary using keyword matching
+            search_params = extract_search_params_basic(patient_summary)
 
-            # Build the patient matching prompt
-            match_query = f"""Find clinical trials that match this patient profile and assess eligibility:
+            # Always filter to recruiting trials for patient matching
+            search_params['status'] = search_params.get('status') or 'RECRUITING'
 
-Patient Summary:
-{patient_summary}
-
-Instructions:
-1. First, extract the key criteria from the patient summary (cancer type, stage, biomarkers, prior treatments, age, gender, location, performance status)
-2. Search for recruiting clinical trials matching these criteria
-3. For the most relevant trials (up to 5), use get_study_details to check eligibility criteria
-4. For each trial, assess the patient's eligibility fit level:
-   - "likely_eligible": Patient clearly meets the major inclusion criteria and doesn't meet any obvious exclusion criteria
-   - "possibly_eligible": Some criteria match but there's ambiguity or missing information
-   - "likely_ineligible": Patient clearly doesn't meet one or more major criteria
-
-Present your findings with the fit level and a brief explanation for each trial."""
-
-            result = run_claude_agent(
-                query=match_query,
-                api_key=api_key,
-                system_prompt=PATIENT_MATCH_SYSTEM_PROMPT,
-                max_iterations=8  # More iterations needed for search + detail lookups
+            # Execute search against ClinicalTrials.gov
+            result = execute_search(
+                condition=search_params.get('condition'),
+                intervention=search_params.get('intervention'),
+                location=search_params.get('location'),
+                status=search_params['status'],
             )
 
-            result["patient_summary"] = patient_summary
-            send_json_response(self, 200, result)
+            send_json_response(self, 200, {
+                "success": True,
+                "studies": result.get("studies", []),
+                "total": len(result.get("studies", [])),
+                "total_count": result.get("total_count", 0),
+                "search_params": search_params,
+                "patient_summary": patient_summary,
+                "mode": "keyword",
+            })
 
         except Exception as e:
             send_json_response(self, 500, {"error": str(e), "success": False})

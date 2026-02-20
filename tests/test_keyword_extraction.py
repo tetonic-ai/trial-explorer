@@ -192,3 +192,44 @@ class TestEdgeCases:
         assert 'intervention' in result
         assert 'location' in result
         assert 'status' in result
+
+    def test_returns_broad_query_key(self):
+        result = extract_search_params_basic("any query")
+        assert 'broad_query' in result
+
+
+class TestBroadnessDetection:
+    """Tests for broad query detection."""
+
+    def test_cancer_alone_is_broad(self):
+        result = extract_search_params_basic("cancer")
+        assert result['broad_query'] is True
+
+    def test_trials_alone_is_not_broad(self):
+        """'trials' is a filler word, so condition will be None — not flagged as broad."""
+        result = extract_search_params_basic("trials")
+        assert result['broad_query'] is False
+
+    def test_disease_alone_is_broad(self):
+        result = extract_search_params_basic("disease")
+        assert result['broad_query'] is True
+
+    def test_specific_cancer_is_not_broad(self):
+        result = extract_search_params_basic("breast cancer trials")
+        assert result['broad_query'] is False
+
+    def test_cancer_with_location_is_not_broad(self):
+        result = extract_search_params_basic("cancer trials in Boston")
+        assert result['broad_query'] is False
+
+    def test_cancer_with_status_is_not_broad(self):
+        result = extract_search_params_basic("recruiting cancer trials")
+        assert result['broad_query'] is False
+
+    def test_cancer_with_intervention_is_not_broad(self):
+        result = extract_search_params_basic("immunotherapy trials")
+        assert result['broad_query'] is False
+
+    def test_specific_condition_not_broad(self):
+        result = extract_search_params_basic("non-small cell lung cancer")
+        assert result['broad_query'] is False

@@ -27,8 +27,8 @@ class handler(BaseHTTPRequestHandler):
         try:
             data = read_request_body(self)
             query = data.get("query", "")
-            max_results = data.get("max_results", 20)
             mode = data.get("mode", "basic")
+            page_token = data.get("page_token", None)
 
             if not query:
                 send_json_response(self, 400, {"error": "Query is required"})
@@ -53,7 +53,7 @@ class handler(BaseHTTPRequestHandler):
                     intervention=search_params['intervention'],
                     location=search_params['location'],
                     status=search_params['status'],
-                    page_size=max_results
+                    page_token=page_token
                 )
 
                 send_json_response(self, 200, {
@@ -61,9 +61,12 @@ class handler(BaseHTTPRequestHandler):
                     "studies": result.get("studies", []),
                     "total": len(result.get("studies", [])),
                     "total_count": result.get("total_count", 0),
+                    "has_more": result.get("has_more", False),
+                    "next_page_token": result.get("next_page_token"),
                     "search_params": search_params,
                     "original_query": query,
-                    "mode": "basic"
+                    "mode": "basic",
+                    "broad_query": search_params.get("broad_query", False)
                 })
 
         except Exception as e:

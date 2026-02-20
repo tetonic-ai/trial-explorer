@@ -394,6 +394,15 @@ def extract_search_params_basic(query):
         if cleaned:
             params['condition'] = cleaned
 
+    # Broadness detection: flag queries that are too vague
+    broad_terms = ['cancer', 'trials', 'studies', 'disease', 'treatment', 'therapy',
+                   'diabetes', 'medicine', 'drug', 'drugs', 'health']
+    is_broad = False
+    if params['condition'] and not params['intervention'] and not params['location'] and not params['status']:
+        if params['condition'].lower().strip() in broad_terms:
+            is_broad = True
+    params['broad_query'] = is_broad
+
     return params
 
 
@@ -410,12 +419,28 @@ def extract_study_summary(study):
     conditions_module = protocol.get('conditionsModule', {})
     arms_module = protocol.get('armsInterventionsModule', {})
     description_module = protocol.get('descriptionModule', {})
+    sponsors_module = protocol.get('sponsorCollaboratorsModule', {})
+    contacts_module = protocol.get('contactsLocationsModule', {})
 
     nct_id = identification.get('nctId')
 
     interventions = [i.get('name') for i in arms_module.get('interventions', []) if i.get('name')]
     phases = design.get('phases', [])
     conditions = conditions_module.get('conditions', [])
+    locations = contacts_module.get('locations', [])
+
+    # Build location summary: "Boston, MA + 12 more sites"
+    location_summary = ''
+    if locations:
+        first_loc = locations[0]
+        city = first_loc.get('city', '')
+        state = first_loc.get('state', '')
+        loc_str = f"{city}, {state}" if city and state else city or state or ''
+        remaining = len(locations) - 1
+        if remaining > 0:
+            location_summary = f"{loc_str} + {remaining} more site{'s' if remaining != 1 else ''}"
+        else:
+            location_summary = loc_str
 
     return {
         'nct_id': nct_id,
@@ -424,16 +449,23 @@ def extract_study_summary(study):
         'status': status_module.get('overallStatus', 'Unknown'),
         'phase': ', '.join(phases) if phases else 'N/A',
         'enrollment': design.get('enrollmentInfo', {}).get('count'),
+        'enrollment_type': design.get('enrollmentInfo', {}).get('type', ''),
         'conditions': ', '.join(conditions) if conditions else 'N/A',
         'interventions': ', '.join(interventions) if interventions else 'N/A',
         'summary': description_module.get('briefSummary', ''),
-        'last_update': status_module.get('lastUpdatePostDateStruct', {}).get('date')
+        'last_update': status_module.get('lastUpdatePostDateStruct', {}).get('date'),
+        'sponsor': sponsors_module.get('leadSponsor', {}).get('name', ''),
+        'start_date': status_module.get('startDateStruct', {}).get('date', ''),
+        'completion_date': status_module.get('completionDateStruct', {}).get('date', ''),
+        'location_count': len(locations),
+        'location_summary': location_summary,
     }
 
 
 def execute_search(condition=None, intervention=None, term=None, location=None,
-                   sponsor=None, status=None, page_size=10, sort="LastUpdatePostDate:desc"):
-    """Execute search with structured parameters."""
+                   sponsor=None, status=None, page_size=1000, sort="LastUpdatePostDate:desc",
+                   page_token=None):
+    """Execute search with structured parameters. Returns up to page_size results per call."""
     params = {'format': 'json', 'pageSize': min(page_size, 1000), 'sort': sort}
 
     if condition:
@@ -448,6 +480,8 @@ def execute_search(condition=None, intervention=None, term=None, location=None,
         params['query.spons'] = sponsor
     if status:
         params['filter.overallStatus'] = status
+    if page_token:
+        params['pageToken'] = page_token
 
     try:
         response = requests.get(f"{BASE_URL}/studies", params=params, timeout=REQUEST_TIMEOUT)
@@ -458,7 +492,8 @@ def execute_search(condition=None, intervention=None, term=None, location=None,
         return {
             "total_count": data.get('totalCount', 0),
             "studies": studies,
-            "has_more": 'nextPageToken' in data
+            "has_more": 'nextPageToken' in data,
+            "next_page_token": data.get('nextPageToken')
         }
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 429:
@@ -731,7 +766,15 @@ def run_claude_agent(query, api_key, system_prompt=None, max_iterations=5,
         }
     except Exception as e:
         error_type = type(e).__name__
-        return {"error": f"{error_type}: {str(e)}", "success": False}
+        error_str = str(e)
+        # Friendly messages for common errors
+        if 'rate_limit' in error_str.lower() or '429' in error_str:
+            return {"error": "Rate limit reached. Please wait a minute and try again.", "success": False}
+        if 'timeout' in error_str.lower():
+            return {"error": "Request timed out. Please try a simpler query or try again.", "success": False}
+        if 'authentication' in error_str.lower() or 'api_key' in error_str.lower() or '401' in error_str:
+            return {"error": "API key issue. Please check the Anthropic API key configuration.", "success": False}
+        return {"error": f"{error_type}: {error_str}", "success": False}
 
 
 def _serialize_messages(messages):
